@@ -1,0 +1,294 @@
+-- LitTorrent Neovim Configuration
+-- This is a sample configuration for working with the LitTorrent codebase
+-- You can copy parts of this into your own init.lua or init.vim
+
+-- ============================================================================
+-- Plugin Manager (lazy.nvim example)
+-- ============================================================================
+-- Install lazy.nvim if not already installed
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not vim.loop.fs_stat(lazypath) then
+  vim.fn.system({
+    "git",
+    "clone",
+    "--filter=blob:none",
+    "https://github.com/folke/lazy.nvim.git",
+    "--branch=stable",
+    lazypath,
+  })
+end
+vim.opt.rtp:prepend(lazypath)
+
+-- ============================================================================
+-- Plugin Specifications
+-- ============================================================================
+require("lazy").setup({
+  -- LSP Configuration for C++
+  {
+    "neovim/nvim-lspconfig",
+    config = function()
+      require'lspconfig'.clangd.setup{
+        cmd = {
+          "clangd",
+          "--background-index",
+          "--compile-commands-dir=build",
+          "--header-insertion=never",
+          "--clang-tidy",
+        },
+        init_options = {
+          clangdFileStatus = true,
+        },
+        filetypes = {"c", "cpp", "objc", "objcpp"},
+      }
+    end
+  },
+
+  -- GitHub Copilot Chat (Recommended for AI-assisted development)
+  {
+    "CopilotC-Cpp/CopilotChat.nvim",
+    branch = "canary",
+    dependencies = {
+      { "github/copilot.vim" },
+      { "nvim-lua/plenary.nvim" },
+    },
+    config = function()
+      require("CopilotChat").setup {
+        model = 'gpt-4',
+        context = 'buffers',
+        window = {
+          layout = 'float',
+          width = 0.8,
+          height = 0.8,
+        },
+        mappings = {
+          complete = {
+            detail = 'Use @<Tab> or /<Tab> for options.',
+            insert = '<Tab>',
+          },
+          close = {
+            normal = 'q',
+            insert = '<C-c>'
+          },
+          reset = {
+            normal = '<C-l>',
+            insert = '<C-l>'
+          },
+          submit_prompt = {
+            normal = '<CR>',
+            insert = '<C-s>'
+          },
+        },
+      }
+
+      -- Keybindings for CopilotChat
+      vim.keymap.set('n', '<leader>cc', ':CopilotChat<CR>', { desc = 'Open Copilot Chat' })
+      vim.keymap.set('v', '<leader>ce', ':CopilotChatExplain<CR>', { desc = 'Explain selection' })
+      vim.keymap.set('v', '<leader>cr', ':CopilotChatReview<CR>', { desc = 'Review selection' })
+      vim.keymap.set('v', '<leader>cf', ':CopilotChatFix<CR>', { desc = 'Fix selection' })
+      vim.keymap.set('v', '<leader>co', ':CopilotChatOptimize<CR>', { desc = 'Optimize selection' })
+      vim.keymap.set('v', '<leader>cd', ':CopilotChatDocs<CR>', { desc = 'Document selection' })
+      vim.keymap.set('v', '<leader>ct', ':CopilotChatTests<CR>', { desc = 'Generate tests' })
+    end,
+  },
+
+  -- Telescope for fuzzy finding
+  {
+    'nvim-telescope/telescope.nvim',
+    dependencies = { 'nvim-lua/plenary.nvim' },
+    config = function()
+      require('telescope').setup{
+        defaults = {
+          file_ignore_patterns = {
+            "build/",
+            "%.o",
+            "%.a",
+            "%.so",
+            "%.out",
+            ".git/",
+            "3rdparty/",
+          },
+        },
+      }
+
+      -- Keybindings
+      vim.keymap.set('n', '<leader>ff', ':Telescope find_files<CR>', { desc = 'Find files' })
+      vim.keymap.set('n', '<leader>fg', ':Telescope live_grep<CR>', { desc = 'Live grep' })
+      vim.keymap.set('n', '<leader>fb', ':Telescope buffers<CR>', { desc = 'Buffers' })
+      vim.keymap.set('n', '<leader>fh', ':Telescope help_tags<CR>', { desc = 'Help tags' })
+    end,
+  },
+
+  -- Treesitter for better syntax highlighting
+  {
+    "nvim-treesitter/nvim-treesitter",
+    build = ":TSUpdate",
+    config = function()
+      require("nvim-treesitter.configs").setup {
+        ensure_installed = { "c", "cpp", "cmake", "lua" },
+        highlight = { enable = true },
+        indent = { enable = true },
+      }
+    end,
+  },
+
+  -- File explorer
+  {
+    "nvim-tree/nvim-tree.lua",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      require("nvim-tree").setup {
+        filters = {
+          custom = { "^.git$", "^build$", "%.o$", "%.a$" },
+        },
+      }
+      vim.keymap.set('n', '<leader>e', ':NvimTreeToggle<CR>', { desc = 'Toggle file explorer' })
+    end,
+  },
+
+  -- Git integration
+  {
+    "lewis6991/gitsigns.nvim",
+    config = function()
+      require('gitsigns').setup()
+    end,
+  },
+
+  -- Status line
+  {
+    'nvim-lualine/lualine.nvim',
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    config = function()
+      require('lualine').setup()
+    end,
+  },
+
+  -- Auto-completion
+  {
+    "hrsh7th/nvim-cmp",
+    dependencies = {
+      "hrsh7th/cmp-nvim-lsp",
+      "hrsh7th/cmp-buffer",
+      "hrsh7th/cmp-path",
+      "L3MON4D3/LuaSnip",
+    },
+    config = function()
+      local cmp = require('cmp')
+      cmp.setup({
+        snippet = {
+          expand = function(args)
+            require('luasnip').lsp_expand(args.body)
+          end,
+        },
+        mapping = cmp.mapping.preset.insert({
+          ['<C-b>'] = cmp.mapping.scroll_docs(-4),
+          ['<C-f>'] = cmp.mapping.scroll_docs(4),
+          ['<C-Space>'] = cmp.mapping.complete(),
+          ['<C-e>'] = cmp.mapping.abort(),
+          ['<CR>'] = cmp.mapping.confirm({ select = true }),
+        }),
+        sources = cmp.config.sources({
+          { name = 'nvim_lsp' },
+          { name = 'luasnip' },
+        }, {
+          { name = 'buffer' },
+        })
+      })
+    end,
+  },
+})
+
+-- ============================================================================
+-- Basic Settings
+-- ============================================================================
+vim.opt.number = true                -- Show line numbers
+vim.opt.relativenumber = true        -- Relative line numbers
+vim.opt.expandtab = true             -- Use spaces instead of tabs
+vim.opt.shiftwidth = 4               -- Indent with 4 spaces (C++ style)
+vim.opt.tabstop = 4                  -- Tab displays as 4 spaces
+vim.opt.smartindent = true           -- Smart indentation
+vim.opt.wrap = false                 -- Don't wrap lines
+vim.opt.signcolumn = "yes"           -- Always show sign column
+vim.opt.colorcolumn = "120"          -- Show column at 120 chars
+vim.opt.scrolloff = 8                -- Keep 8 lines visible above/below cursor
+vim.opt.termguicolors = true         -- True color support
+
+-- ============================================================================
+-- Key Mappings
+-- ============================================================================
+vim.g.mapleader = " "                -- Set leader key to space
+
+-- Quick save
+vim.keymap.set('n', '<leader>w', ':w<CR>', { desc = 'Save file' })
+
+-- Quick quit
+vim.keymap.set('n', '<leader>q', ':q<CR>', { desc = 'Quit' })
+
+-- Split navigation
+vim.keymap.set('n', '<C-h>', '<C-w>h', { desc = 'Move to left split' })
+vim.keymap.set('n', '<C-j>', '<C-w>j', { desc = 'Move to bottom split' })
+vim.keymap.set('n', '<C-k>', '<C-w>k', { desc = 'Move to top split' })
+vim.keymap.set('n', '<C-l>', '<C-w>l', { desc = 'Move to right split' })
+
+-- LSP keybindings
+vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { desc = 'Go to definition' })
+vim.keymap.set('n', 'gr', vim.lsp.buf.references, { desc = 'Find references' })
+vim.keymap.set('n', 'K', vim.lsp.buf.hover, { desc = 'Show hover info' })
+vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, { desc = 'Rename symbol' })
+vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, { desc = 'Code action' })
+
+-- ============================================================================
+-- LitTorrent Specific Settings
+-- ============================================================================
+
+-- Automatically open the codebase context file when opening the project
+vim.api.nvim_create_autocmd("VimEnter", {
+  pattern = "*",
+  callback = function()
+    local cwd = vim.fn.getcwd()
+    if cwd:match("LitTorrent$") then
+      -- Check if .codebase-context.md exists
+      if vim.fn.filereadable(cwd .. "/.codebase-context.md") == 1 then
+        vim.notify("Welcome to LitTorrent! The codebase context is available at .codebase-context.md", vim.log.levels.INFO)
+      end
+    end
+  end,
+})
+
+-- Quick command to open codebase context
+vim.api.nvim_create_user_command('CodebaseContext', function()
+  vim.cmd('edit .codebase-context.md')
+end, {})
+
+-- Quick command to open nvim setup guide
+vim.api.nvim_create_user_command('NvimSetupGuide', function()
+  vim.cmd('edit docs/NVIM_SETUP.md')
+end, {})
+
+-- Build commands
+vim.api.nvim_create_user_command('BuildLitTorrent', function()
+  vim.cmd('!mkdir -p build && cd build && cmake .. && make')
+end, {})
+
+vim.api.nvim_create_user_command('TestLitTorrent', function()
+  vim.cmd('!cd build && ctest')
+end, {})
+
+-- ============================================================================
+-- Tips for Using with LitTorrent
+-- ============================================================================
+--
+-- 1. Open Copilot Chat: <leader>cc
+-- 2. View codebase context: :CodebaseContext
+-- 3. View setup guide: :NvimSetupGuide
+-- 4. Find files: <leader>ff
+-- 5. Search in files: <leader>fg
+-- 6. Go to definition: gd
+-- 7. Find references: gr
+-- 8. Build project: :BuildLitTorrent
+-- 9. Run tests: :TestLitTorrent
+--
+-- When in Copilot Chat, use:
+-- - @workspace to reference the entire codebase
+-- - @buffers to reference all open buffers
+-- - Select code and use <leader>ce to explain it
+-- - Select code and use <leader>cr to review it

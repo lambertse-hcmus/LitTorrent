@@ -1,0 +1,39 @@
+# Files and directories to ignore when providing context to AI chat plugins
+# This helps focus the AI on relevant code rather than build artifacts
+
+# Build directories
+build/
+build-*/
+
+# Compiled binaries and objects
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+*.out
+*.app
+
+# Third-party libraries (already documented/known)
+3rdparty/
+
+# Git directory
+.git/
+
+# Editor/IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# Test artifacts
+Testing/
+
+# Logs
+*.log
