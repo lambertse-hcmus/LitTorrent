@@ -43,14 +43,14 @@ require("CopilotChat").setup {
   mappings = {
     complete = {
       detail = 'Use @<Tab> or /<Tab> for options.',
-      insert ='<Tab>',
+      insert = '<Tab>',
     },
     close = {
       normal = 'q',
       insert = '<C-c>'
     },
     reset = {
-      normal ='<C-l>',
+      normal = '<C-l>',
       insert = '<C-l>'
     },
   },
